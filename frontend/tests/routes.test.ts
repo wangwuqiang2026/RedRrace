@@ -6,13 +6,17 @@ import App from '../src/App.vue'
 import { router } from '../src/router'
 
 const TITLES: Record<string, string> = {
+  '/': '把每一句答案',
+  '/knowledge': '红色文化知识库',
+  '/yishi': '一师专区',
   '/ask': '', // 问答页另有测试，见 ask-view.test.ts
   '/cards': '来源档案库',
-  '/timeline': '历史时间轴',
-  '/map': '事件地理分布',
+  '/timeline': '红色历史脉络',
+  '/map': '红色足迹地图',
   '/routes': '重走长征路',
   '/lesson-pack': '研学素材包',
   '/audit': '来源审核台',
+  '/stats': '史料透视',
 }
 
 describe('七页路由骨架', () => {
@@ -22,15 +26,15 @@ describe('七页路由骨架', () => {
     expect(router.currentRoute.value.path).toBe(path)
   })
 
-  it('根路径 / 重定向到 /ask', async () => {
+  it('根路径 / 是宣传首页（知识库移到 /knowledge）', async () => {
     await router.push('/')
     await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/ask')
+    expect(router.currentRoute.value.path).toBe('/')
   })
 
   // Task 4 完成 /cards、/timeline、/map，Task 5 完成 /routes，
   // Task 6 完成 /lesson-pack、/audit——6 条标题断言全部启用。
-  const ENABLED = new Set(['/cards', '/timeline', '/map', '/routes', '/lesson-pack', '/audit'])
+  const ENABLED = new Set(['/', '/knowledge', '/yishi', '/cards', '/timeline', '/map', '/routes', '/lesson-pack', '/audit', '/stats'])
   for (const [path, title] of Object.entries(TITLES)) {
     if (!title) continue
     const run = ENABLED.has(path) ? it : it.skip

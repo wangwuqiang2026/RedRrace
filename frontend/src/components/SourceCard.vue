@@ -47,7 +47,8 @@ defineProps<{ src: SourceCardModel }>()
         </svg>
         <span class="media-label">{{ src.mediaLabel }}</span>
       </span>
-      <span class="source-no tabular">{{ src.sourceId }}</span>
+      <!-- 内部来源编号不再对用户可见：编号保留在 id/data-source-id 属性供回链与排序，
+           但用户看不懂 X0001/S001 代表什么（ux Content：label 应传达可理解含义）。 -->
     </div>
 
     <h3 class="card-title" data-field="title">{{ src.title }}</h3>
@@ -107,10 +108,6 @@ defineProps<{ src: SourceCardModel }>()
   color: var(--cite-grey);
   font-size: var(--text-caption);
   font-weight: var(--fw-medium);
-}
-.source-no {
-  color: var(--cite-grey);
-  font-size: var(--text-caption);
 }
 .card-title {
   font-family: var(--font-serif);

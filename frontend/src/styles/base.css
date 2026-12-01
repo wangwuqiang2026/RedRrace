@@ -12,7 +12,12 @@ html {
 
 body {
   margin: 0;
-  background: var(--dm-bg);
+  /* 宣纸底 + 四角极淡朱砂晕染，营造红色文化氛围而不干扰正文阅读 */
+  background:
+    radial-gradient(ellipse at 8% 0%, var(--dm-red-wash), transparent 45%),
+    radial-gradient(ellipse at 92% 100%, var(--dm-glow-gold), transparent 42%),
+    var(--dm-bg);
+  background-attachment: fixed;
   color: var(--dm-ink);
   font-family: var(--font-sans);
   font-size: var(--text-body);
@@ -50,6 +55,19 @@ a {
   transform: translateY(0);
 }
 
+/* 仅屏幕阅读器可见：供表单 label 等辅助文案使用，视觉隐藏但保留无障碍语义 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* 等宽数字（§4.1 number-tabular） */
 .tabular {
   font-variant-numeric: tabular-nums;
@@ -60,22 +78,21 @@ a {
   overflow-wrap: anywhere;
 }
 
-/* 自定义滚动条：深色轨道 + 朱砂红滑块 */
+/* 自定义滚动条：浅色轨道 + 中性圆角滑块，8px 细条不抢正文视线 */
 * {
-  scrollbar-color: var(--dm-red-dim) var(--dm-bg-elev);
+  scrollbar-color: var(--dm-ink-dim) var(--paper-muted);
 }
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--dm-bg-elev);
+  background: var(--paper-muted);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--dm-red-dim);
-  border-radius: var(--dm-radius);
+  background: var(--dm-ink-dim);
+  border-radius: 999px;
 }
-
 /* 选中文本：红底浅字 */
 ::selection {
   background: var(--dm-red);

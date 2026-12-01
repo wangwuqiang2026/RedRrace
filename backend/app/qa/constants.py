@@ -28,8 +28,24 @@ DEFAULT_THRESHOLD = 0.41
 # 同时 >0，因为 0 表示关闭放宽（边界实测要求）。与主阈值一样由曲线自标定，不抄外部值。
 TERM_FLOOR = 0.33
 
+# 第三层"引用与证据语义一致"的相似度下限。两种口径量纲不同，各设一条、互不套用：
+# - lexical：jieba 词级 Dice（离线兜底/测试基准，标点按 normalize_title 口径剔除），
+#   实测相关句 0.696~0.769、张冠李戴 0.545、完全无关 0.0，取 0.60 居中留余量；
+# - cos：向量余弦（生产路径，clip 到 [0,1]），与检索侧 Hit.score 同一把尺。
+# 均属开发集标定前的起点值，调整须同步跑 test_citation_verify 与回归题。
+SEMANTIC_LEXICAL_FLOOR = 0.60
+SEMANTIC_COS_FLOOR = 0.50
+
+# 第三层的另一条通路：「答案句事实词在被引证据里的覆盖率」（不对称，短句 → 长证据）。
+# 为什么需要它：真正的语义相似度（跨侧/同侧向量、对称 Dice）实测都分不开「照抄证据的正确句」
+# 与「张冠李戴句」——qa_logs log_id=61 正确句 cos=0.46、Dice=0.53 反而低于阈值被误杀；
+# 「复旦大学创设」vs「某校创设」Dice=0.545、同侧 cos=0.794 却高于正确句。不对称覆盖率下
+# 两者是 0.80 与 0.67，具备可分性。0.75 取两者之间，只对「事实词几乎全部有据」的句子直接放行，
+# 其余仍走原来的语义相似判据（保留改写/转述的通过空间）。
+EVIDENCE_COVERAGE_FLOOR = 0.75
+
 # 提示词版本号：每次改 prompt.py 必须递增并写入 qa_logs.prompt_version（plan 接口约定）。
-PROMPT_VERSION = "v1-2026-11-19"
+PROMPT_VERSION = "v2-2026-11-27"
 
 
 def is_unrestricted(source_ids: list[str], media_types: list[str]) -> bool:

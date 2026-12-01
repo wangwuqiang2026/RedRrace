@@ -1,30 +1,46 @@
 <script setup lang="ts">
-// AskView —— 问答页（溯源控制台）：提问区 → 答案区（打字机 + 句末上标）→ 冲突区 → 出处区 ｜ 拒答区互斥。
-// 右侧 EvidencePanel 承载检索雷达 / 闸门仪表 / 证据链；真接口链路 POST /api/ask 与全部测试契约保持不变。
+// AskView —— 问答页（溯源说明）：提问区 → 答案区（打字机逐字 + 句末上标）→ 冲突区 → 出处区 ｜ 拒答区互斥。
+// 右侧 EvidencePanel 承载检索概况 / 证据强度 / 证据链；真接口链路 POST /api/ask/stream，
+// 流式 delta 逐句驱动打字机；无流时客户端自动降级为一次性 JSON，版式与测试契约不变。
 // 组件只吃前端模型（src/api/model.ts）；后端字段名一律经 src/api/adapter.ts（本页不碰）。
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, hasInjectionContext } from 'vue'
+import { useRoute } from 'vue-router'
 import type { AnswerModel } from '../api/model'
 import { SAMPLE_QUESTIONS } from '../api/mock/scenarios'
-import { askApi } from '../api/client'
+import { askApiStream, type AskStreamEvent } from '../api/client'
 import SourceCard from '../components/SourceCard.vue'
 import ConflictPair from '../components/ConflictPair.vue'
 import RefusalNotice from '../components/RefusalNotice.vue'
-import TypewriterText from '../components/TypewriterText.vue'
+import MarkdownAnswer from '../components/MarkdownAnswer.vue'
 import EvidencePanel from '../components/EvidencePanel.vue'
 
 const question = ref('')
 const answer = ref<AnswerModel | null>(null)
 const loading = ref(false)
 const techError = ref<string | null>(null)
+/** 后端逐句推来的已校验文本；非空即表示处于流式路径，答案区提前出现并逐句显示。 */
+const streamedText = ref('')
 
 async function ask(q: string): Promise<void> {
   if (!q.trim()) return
   question.value = q
   loading.value = true
   techError.value = null
+  streamedText.value = ''
+  answer.value = null
   try {
-    // 真接口返回 AnswerOut → 由 askApi 内部经 adapter.toAnswerModel 归一（本页不碰后端字段名）。
-    answer.value = await askApi(q)
+    // 流式接口：delta 事件是已过三层校验的句子，逐句累积直接显示；阶段文字不在界面呈现。
+    // result 返回完整 AnswerOut（经 client 内 adapter 归一）后覆盖流式期间的部分对象。
+    answer.value = await askApiStream(q, (event: AskStreamEvent) => {
+      if (event.type === 'delta') {
+        streamedText.value += event.text
+        answer.value = {
+          refusal: false, refusalReason: null, answer: streamedText.value,
+          citations: [], conflicts: [], suggestions: [], elapsedMs: 0,
+          retrievedCount: 0, topScore: null, threshold: null, gateNote: '',
+        }
+      }
+    })
   } catch (e) {
     answer.value = null
     // 技术故障态：红色 + ⊗ + 重试（与内容拒答严格分版式，§5.4）
@@ -33,20 +49,6 @@ async function ask(q: string): Promise<void> {
     loading.value = false
   }
 }
-
-/** 答案文本按 [n] 上标切段渲染（§5.1.2）；无对应 citation 的编号不渲染链接。 */
-type Seg = { kind: 'text'; value: string } | { kind: 'cite'; index: number }
-const segments = computed<Seg[]>(() => {
-  const text = answer.value?.answer ?? ''
-  return text
-    .split(/(\[\d+\])/)
-    .filter(Boolean)
-    .map((part) => {
-      const m = part.match(/^\[(\d+)\]$/)
-      if (m) return { kind: 'cite', index: Number(m[1]) } as Seg
-      return { kind: 'text', value: part } as Seg
-    })
-})
 
 function citationFor(index: number) {
   return answer.value?.citations.find((c) => c.index === index) ?? null
@@ -60,7 +62,15 @@ function citationFor(index: number) {
 const refusalReferences = computed(() => [] as import('../api/model').SourceCardModel[])
 const registeredCount = computed<number | null>(() => null)
 
-// 超时降级说明条（在线 15s/本地 30s，lead 裁决定值）在阶段三接流水线时实现；壳阶段不做假计时。
+// 从地图/时间轴「就此事提问」跳转而来：预填并立即发起提问（query.q）。
+// 从地图/时间轴「就此事提问」跳转而来：预填并立即发起提问（query.q）。
+// hasInjectionContext 守卫：单测直接 mount 组件时无 router 上下文，避免 useRoute 告警。
+const route = hasInjectionContext() ? useRoute() : null
+onMounted(() => {
+  const qValue = route?.query?.q
+  const q = typeof qValue === 'string' ? qValue.trim() : ''
+  if (q) ask(q)
+})
 </script>
 
 <template>
@@ -71,6 +81,7 @@ const registeredCount = computed<number | null>(() => null)
         <p class="console-eyebrow" aria-label="溯源查询控制台"></p>
         <h1 class="console-title">溯源问答</h1>
         <p class="console-sub">依据已登记来源回答，每个结论可回链到逐字引文。</p>
+        <p class="console-tagline" aria-hidden="true">让每一段红色记忆，都可追溯其出处</p>
       </header>
 
       <form class="ask-form" @submit.prevent="ask(question)">
@@ -101,8 +112,9 @@ const registeredCount = computed<number | null>(() => null)
         </button>
       </div>
 
-      <!-- 加载骨架：shimmer 流光条 -->
-      <div v-if="loading" class="skeleton" aria-hidden="true">
+      <!-- 加载中：几个跳动呼吸灯代替阶段文字；收到首个 delta 即让位给答案区 -->
+      <div v-if="loading && !streamedText" class="skeleton" role="status" aria-label="正在生成回答">
+        <span class="ask-breath" aria-hidden="true"><i></i><i></i><i></i></span>
         <div class="skeleton-line skeleton-wide dm-shimmer"></div>
         <div class="skeleton-line skeleton-medium dm-shimmer"></div>
         <div class="skeleton-line skeleton-narrow dm-shimmer"></div>
@@ -150,9 +162,8 @@ const registeredCount = computed<number | null>(() => null)
             :data-primary-source="citationFor(1)?.source.sourceId ?? ''"
           >
             <h2 class="zone-title">回答</h2>
-            <TypewriterText
+            <MarkdownAnswer
               :text="answer.answer"
-              :segments="segments"
               :citations="answer.citations"
             />
           </section>
@@ -178,11 +189,34 @@ const registeredCount = computed<number | null>(() => null)
 
 <style scoped>
 .ask-console {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: var(--space-6);
   align-items: start;
 }
+/* 淡朱砂印章水印：纯装饰，位于内容下层，不干扰阅读 */
+.ask-console::before {
+  content: '溯源';
+  position: absolute;
+  right: 24%;
+  top: -8px;
+  width: 108px;
+  height: 108px;
+  display: grid;
+  place-items: center;
+  font-family: var(--dm-font-display);
+  font-size: 34px;
+  letter-spacing: 0.1em;
+  color: var(--dm-red);
+  border: 3px double var(--dm-red);
+  border-radius: 8px;
+  opacity: 0.07;
+  transform: rotate(-12deg);
+  pointer-events: none;
+  z-index: 0;
+}
+.ask-console > * { position: relative; z-index: 1; }
 .console-main {
   display: flex;
   flex-direction: column;
@@ -193,25 +227,34 @@ const registeredCount = computed<number | null>(() => null)
   margin: 0 0 var(--space-1);
   font-family: var(--font-mono);
   font-size: var(--text-caption);
-  letter-spacing: 0.18em;
-  color: var(--dm-cyan);
+  letter-spacing: 0.22em;
+  color: var(--dm-gold);
 }
-.console-eyebrow::after { content: '溯源查询控制台'; }
+.console-eyebrow::after { content: '红色记忆 · 溯源查询控制台'; }
 .console-title {
   margin: 0;
   font-family: var(--dm-font-display);
   font-size: var(--text-display);
   line-height: var(--line-height-display);
   font-weight: var(--fw-bold);
-  background: linear-gradient(135deg, var(--dm-ink), var(--dm-red));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--dm-red-deep);
+  letter-spacing: 0.08em;
+  text-shadow: 1px 1px 0 var(--dm-red-wash);
 }
 .console-sub {
   margin: var(--space-1) 0 0;
   color: var(--dm-ink-dim);
   font-size: var(--text-meta);
+}
+.console-tagline {
+  margin: var(--space-3) 0 0;
+  display: inline-block;
+  font-family: var(--dm-font-display);
+  font-size: var(--text-meta);
+  letter-spacing: 0.12em;
+  color: var(--dm-gold);
+  border-left: 3px solid var(--dm-red);
+  padding-left: var(--space-3);
 }
 /* 提问区：深色玻璃面 + 聚焦朱砂红光晕 */
 .ask-form {
@@ -262,22 +305,28 @@ const registeredCount = computed<number | null>(() => null)
 .ask-btn {
   height: 48px;
   padding: 0 var(--space-6);
-  background: linear-gradient(135deg, var(--dm-red), var(--dm-red-dim));
-  color: var(--dm-ink);
-  border: none;
+  background: linear-gradient(135deg, var(--dm-red), var(--dm-red-deeper));
+  color: var(--dm-bg-elev);
+  border: 1px solid var(--dm-red-deep);
   border-radius: var(--dm-radius);
   font-size: var(--text-body);
   font-weight: var(--fw-semibold);
+  letter-spacing: 0.1em;
   cursor: pointer;
-  box-shadow: 0 0 18px var(--dm-glow-red);
-  transition: filter 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 4px 14px var(--dm-glow-red);
+  transition: background var(--dm-transition), box-shadow var(--dm-transition), transform var(--dm-transition);
 }
 .ask-btn:hover:not(:disabled) {
-  filter: brightness(1.18);
-  box-shadow: 0 0 28px var(--dm-glow-red);
+  background: var(--dm-red-deep);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px var(--dm-glow-red);
 }
+.ask-btn:focus-visible { outline: 2px solid var(--dm-focus); outline-offset: 3px; }
 .ask-btn:disabled {
-  opacity: 0.5;
+  background: var(--dm-line);
+  border-color: var(--dm-line);
+  color: var(--dm-ink-dim);
+  box-shadow: none;
   cursor: default;
 }
 .samples {
@@ -300,16 +349,17 @@ const registeredCount = computed<number | null>(() => null)
   transition: color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .sample-chip:hover {
-  color: var(--dm-ink);
+  color: var(--dm-red-deep);
   border-color: var(--dm-red);
-  box-shadow: 0 0 12px var(--dm-glow-red);
+  background: var(--dm-red-wash);
+  transform: translateY(-1px);
 }
+.sample-chip:focus-visible { outline: 2px solid var(--dm-focus); outline-offset: 2px; }
 .chip-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: var(--dm-red);
-  box-shadow: 0 0 8px var(--dm-glow-red);
   flex-shrink: 0;
 }
 /* shimmer 骨架 */
@@ -321,6 +371,22 @@ const registeredCount = computed<number | null>(() => null)
   background: var(--dm-bg-elev);
   border: 1px solid var(--dm-line);
   border-radius: var(--dm-radius);
+}
+.ask-breath {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 20px; margin-bottom: var(--space-1);
+}
+.ask-breath i {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--dm-red);
+  animation: ask-breathe 1.2s ease-in-out infinite;
+}
+.ask-breath i:nth-child(2) { animation-delay: 0.18s; }
+.ask-breath i:nth-child(3) { animation-delay: 0.36s; }
+@keyframes ask-breathe {
+  0%, 100% { transform: scale(0.72); opacity: 0.4; }
+  50% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-breath i { animation: none; opacity: 0.65; }
 }
 .skeleton-line {
   height: 16px;

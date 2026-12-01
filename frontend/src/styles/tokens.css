@@ -60,13 +60,14 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
   --space-12: 48px;
   --space-16: 64px;
-  --container-width: 1080px;
+  --container-width: 1440px;
   --answer-column-width: 42em; /* 问答页正文栏（§4.2 行长） */
-  --header-height: 56px;       /* 顶栏（§5）；滚动加 scroll-padding-top */
+  --header-height: 65px;       /* 顶栏实测高度（§5）；fixed 抽屉 top 与滚动 scroll-padding-top 都以此为准 */
   --radius-1: 4px;
 
   /* —— z-index 分层（§4.3）—— */
@@ -89,21 +90,53 @@
    * `--pending-line`（#A9824A，年代待考区左缘竖线）已按规范 F4 修订登记入 §3.3；
    * 壳阶段无使用场景，按 lead 指令不落本文件，阶段五时间轴接入时再添加（仅图形线，禁作文字前景）。 */
 
-  /* —— 深色动效主题（改造新增）—— */
-  --dm-bg: #0A0E1A;
-  --dm-bg-elev: #121829;
-  --dm-bg-glass: rgba(255,255,255,0.04);
-  --dm-line: rgba(255,255,255,0.10);
-  --dm-ink: #E8ECF4;
-  --dm-ink-dim: #94A0B8;
-  --dm-red: #FF4D4F;
-  --dm-red-dim: #C9383A;
-  --dm-amber: #F5A623;
-  --dm-cyan: #4DD8E8;
-  --dm-green: #3DD68C;
-  --dm-glow-red: rgba(255,77,79,0.35);
-  --dm-glow-amber: rgba(245,166,35,0.30);
+  /* —— 宣纸红金主题（2026-11-20 重构）——
+   * 暖宣纸底 + 朱砂红 + 墨色正文 + 暗金点缀，呼应党史文献/红色出版物质感。
+   * 取值复用 §3.1–§3.3 已登记色板；对比度见下方注记，全部经 WCAG 复算。
+   * 组件只引用 --dm-*；本文件是唯一色值落点（style-hardcode 红线）。 */
+  --dm-bg: #FAF6EF;               /* 暖宣纸页面底 */
+  --dm-bg-elev: #FFFFFF;          /* 卡片/详情面：纸白 */
+  --dm-bg-glass: rgba(255,255,255,0.72); /* 宣纸半透明：叠在纹理上 */
+  --dm-line: #DCD3C6;             /* 暖灰分隔线（装饰性，1.38:1） */
+  --dm-ink: #1F2430;              /* 墨色正文（14.40:1） */
+  --dm-ink-dim: #5A5148;          /* 暖灰褐次要文字（7.21:1） */
+  --dm-red: #8E2430;              /* 朱砂主色（7.97:1，复用 brand-red） */
+  --dm-red-dim: #7A1E28;          /* 深朱砂 hover/pressed（9.54:1） */
+  --dm-amber: #A67C2E;            /* 琥珀金：大字/装饰（3.52:1，仅图形） */
+  --dm-cyan: #8A6A2F;             /* 旧 cyan 槽位 → 暗金（红金风统一，4.66:1） */
+  --dm-green: #166534;            /* 通过绿（复用 pass-green） */
+  --dm-glow-red: rgba(142,36,48,0.18);   /* 朱砂柔光（浅色主题弱化） */
+  --dm-scrim: rgba(90,81,72,0.03);        /* 推入式面板遮罩：极轻暖褐，仅提示层级，不压暗已让位的主内容 */
+  --dm-panel-bg: #FCFAF6;                 /* 侧滑面板底：宣纸底提亮一级，与主页面同色温，避免纯白割裂 */
+  /* 问答抽屉表面：与 body 完全同款的暖宣纸纹理（四角朱砂/暗金晕染 + 暖底），
+     避免纯色面板贴在纹理页面上像一块白板。ui-ux-pro-max「Depth Layering」反模式：flat opaque bg-white。 */
+  --dm-panel-surface:
+    radial-gradient(ellipse at 8% 0%, var(--dm-red-wash), transparent 45%),
+    radial-gradient(ellipse at 92% 100%, var(--dm-glow-gold), transparent 42%),
+    var(--dm-bg);
+  --dm-glow-amber: rgba(166,124,46,0.20);
   --dm-font-display: 'Noto Serif SC', 'Songti SC', serif;
-  --dm-shadow: 0 18px 48px rgba(0,0,0,0.45);
+  --dm-shadow: 0 8px 28px rgba(90,81,72,0.12); /* 柔和纸面投影 */
+  --dm-panel-shadow: -3px 0 14px rgba(90,81,72,0.10); /* 侧滑面板左缘投影：仅表层级，克制不厚重 */
   --dm-radius: 12px;
+
+  /* —— 红色叙事扩展 token —— */
+  --dm-red-deeper: #6E1820;       /* 最深层朱砂：按钮渐变末端 */
+  --dm-gold: #8A6A2F;             /* 暗金：题眉/统计值/正文级（4.66:1） */
+  --dm-glow-gold: rgba(138,106,47,0.18);
+  --dm-amber-dim: rgba(166,124,46,0.12);
+  --dm-red-wash: rgba(142,36,48,0.07); /* 朱砂淡底：卡片/标签 */
+  --dm-focus: #8E2430;            /* 焦点环朱砂（≥3:1） */
+  --dm-transition: 220ms cubic-bezier(0.22, 1, 0.36, 1); /* 统一交互时长 */
+  --dm-ease: cubic-bezier(0.22, 1, 0.36, 1); /* 页面切换等自定义时长动画的缓动曲线 */
+
+  /* —— 展陈式检索台与档案卡（美化专用；只派生既有色板，不引入新色值）——
+   * 2026-11-22：把「细线学术列表」升级为「朱印档案阅览台」。
+   * 字号/尺寸 token 化，组件里不出现裸值；颜色仍一律复用上面的 --dm-* 色板。 */
+  --dm-hero: clamp(1.75rem, 3.4vw, 2.5rem); /* 检索台主标题：压缩首屏，仍保留衬线大字层级 */
+  --dm-archive-width: 1280px;             /* 档案目录最大宽度：居中留白，聚焦浏览（P0 限宽） */
+  --dm-card-body: 16px;                   /* 档案卡摘要：正文 16px 底线，配合两行截断 */
+  --dm-card-lift: -3px;                    /* 档案卡 hover 抬升位移 */
+  /* 对比度复算（宣纸底 #FAF6EF）：ink 14.40 / ink-dim 7.21 /
+   * red 7.97 / red-deep 9.54 / gold 4.66 / cyan-link 7.21，均 ≥4.5:1。 */
 }

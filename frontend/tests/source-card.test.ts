@@ -28,7 +28,9 @@ describe('SourceCard 电子书版式', () => {
     expect(w.text()).toContain('2026')
     expect(w.text()).toContain('第 237 页')
     expect(w.text()).toContain('契约样例引文')
-    expect(w.text()).toContain('S002')
+    // 内部来源编号（S002/X0001）不应对用户可见——用户看不懂它代表什么（ux Content 规范）。
+    // 编号仍保留在 id/data-source-id 属性里供回链与排序使用，只是不作为可见文案。
+    expect(w.text()).not.toContain('S002')
   })
 
   it('徽标=SVG 图标+文字双通道（R4），无 emoji', () => {

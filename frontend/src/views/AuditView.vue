@@ -150,7 +150,6 @@ onUnmounted(() => {
         <table class="audit-table">
           <thead>
             <tr>
-              <th scope="col">source_id</th>
               <th scope="col">标题</th>
               <th scope="col">发布机构</th>
               <th scope="col">核验状态</th>
@@ -168,7 +167,6 @@ onUnmounted(() => {
                 @keydown.enter="toggleRow(row.src.sourceId)"
                 @keydown.space.prevent="toggleRow(row.src.sourceId)"
               >
-                <td class="tabular id-cell">{{ row.src.sourceId }}</td>
                 <td class="title-cell">{{ row.src.title }}</td>
                 <td>{{ row.src.publisher }}</td>
                 <td>
@@ -190,8 +188,8 @@ onUnmounted(() => {
                 <td class="note-cell">{{ row.archive.licenseNote.slice(0, 52) }}…</td>
               </tr>
               <tr v-if="expandedRows[row.src.sourceId]" class="detail-row">
-                <td colspan="5">
-                  <p class="detail-label">授权说明全文 · {{ row.src.sourceId }}</p>
+                <td colspan="4">
+                  <p class="detail-label">授权说明全文 · {{ row.src.title }}</p>
                   <p class="detail-text">{{ row.archive.licenseNote }}</p>
                 </td>
               </tr>
@@ -394,7 +392,6 @@ onUnmounted(() => {
   outline: var(--focus-ring-width) solid var(--dm-red);
   outline-offset: var(--focus-ring-offset);
 }
-.id-cell { color: var(--dm-cyan); white-space: nowrap; }
 .title-cell { font-weight: var(--fw-medium); max-width: 260px; }
 .note-cell { color: var(--dm-ink-dim); max-width: 300px; }
 

@@ -197,12 +197,11 @@ onUnmounted(() => {
             </svg>
             <span>{{ item.typeLabel }}</span>
           </span>
-          <span class="source-no tabular">{{ item.sourceId }}</span>
         </div>
 
         <h2 class="card-title">{{ item.title }}</h2>
         <p class="card-summary">{{ item.summary }}</p>
-        <p class="card-foot">关联来源 <span class="tabular">{{ item.sourceId }}</span> · 逐字节选</p>
+        <p class="card-foot">逐字节选</p>
       </article>
     </div>
   </section>
@@ -345,10 +344,6 @@ onUnmounted(() => {
 .accent-red .type-badge { color: var(--dm-red); }
 .accent-amber .type-badge { color: var(--dm-amber); }
 .accent-green .type-badge { color: var(--dm-green); }
-.source-no {
-  font-size: var(--text-caption);
-  color: var(--dm-ink-dim);
-}
 .card-title {
   margin: 0 0 var(--space-2);
   font-family: var(--dm-font-display);

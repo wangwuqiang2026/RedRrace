@@ -70,8 +70,15 @@ describe('tokens.css 精确取值（设计规范 §3.1–§3.3）', () => {
 
   it('间距/容器/顶栏取自 §4.3 与 §5', () => {
     expect(token('space-1')).toBe('4px')
-    expect(token('container-width')).toBe('1080px')
-    expect(token('header-height')).toBe('56px')
+    expect(token('container-width')).toBe('1440px')
+    // 顶栏实测高度（nav a padding 19px + 按钮高度）为 65px，变量必须与实际一致，
+    // 否则 fixed 抽屉的 top: var(--header-height) 会被 sticky 顶栏盖住一截。
+    expect(token('header-height')).toBe('65px')
+  })
+
+  it('顶栏高度绑定 --header-height，抽屉顶边才不会压在顶栏下', () => {
+    const app = readFileSync(resolve('src/App.vue'), 'utf8')
+    expect(app).toMatch(/\.site-header\s*\{[^}]*height:\s*var\(--header-height\)/)
   })
 
   it('字体栈为系统回退链，禁止 Web Font CDN（§4.1 加载策略 + 清单 J2）', () => {

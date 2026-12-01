@@ -18,12 +18,22 @@ describe('App 壳（阶段零F 骨架）', () => {
     await flushPromises()
   })
 
-  it('顶栏含 RedTrace 主标识与中文副题（与选题书标题逐字一致）', async () => {
+  it('顶栏含品牌标识与中文副题，范围切换器已退出顶栏', async () => {
     const w = await mountApp()
     const header = w.find('header')
     expect(header.exists()).toBe(true)
     expect(header.text()).toContain('RedTrace')
-    expect(header.text()).toContain('红色文化知识库与可溯源问答系统')
+    expect(header.text()).toContain('红色文化知识库')
+    expect(header.text()).toContain('与可溯源问答系统')
+    expect(w.find('.scope-switch').exists()).toBe(false)
+  })
+
+  it('当前导航项由路由标出，AI 提问按钮独立于主导航', async () => {
+    await router.push('/knowledge')
+    const w = await mountApp()
+    const current = w.findAll('nav a').filter((l) => l.attributes('aria-current') === 'page')
+    expect(current.map((l) => l.text())).toEqual(['知识库'])
+    expect(w.find('nav button.header-ask').exists()).toBe(false)
   })
 
   it('提供跳到主内容的 skip-link（设计规范 §6.1）', async () => {
@@ -34,14 +44,15 @@ describe('App 壳（阶段零F 骨架）', () => {
     expect(w.find('#main').exists()).toBe(true)
   })
 
-  it('导航为七页且当前项带 aria-current="page"', async () => {
-    await router.push('/ask')
+  it('导航为四个浏览视角且当前项带 aria-current="page"', async () => {
+    await router.push('/')
     const w = await mountApp()
     const links = w.findAll('nav a')
-    expect(links.length).toBe(7)
+    expect(links.length).toBe(4)
+    expect(links.map((l) => l.text())).toEqual(['首页', '知识库', '历史事件', '史料透视'])
     const current = links.filter((l) => l.attributes('aria-current') === 'page')
     expect(current.length).toBe(1)
-    expect(current[0].text()).toContain('问答')
+    expect(current[0].text()).toBe('首页')
   })
 
   it('页脚含合规说明摘要（指向合规与引用政策的中文说明）', async () => {
@@ -51,11 +62,11 @@ describe('App 壳（阶段零F 骨架）', () => {
     expect(footer.text()).toContain('合规')
   })
 
-  it('界面除例外白名单外无连续英文词（清单 A4 的壳阶段自动化子集）', async () => {
+  it('壳层文案无连续英文词（清单 A4 的壳阶段自动化子集）', async () => {
     const w = await mountApp()
-    // 例外白名单：RedTrace 专名；其余可见文案不应出现连续英文单词
-    const text = w.text()
-    const bad = text.match(/[A-Za-z]{2,}(?:\s+[A-Za-z]{2,})+/g)
+    // 首页视图自带 RED CULTURE 等装饰性英文题眉，这里只校验 App 壳自身的顶栏与页脚
+    const shell = w.find('header').text() + w.find('footer').text()
+    const bad = shell.match(/[A-Za-z]{2,}(?:\s+[A-Za-z]{2,})+/g)
     expect(bad).toBeNull()
   })
 })

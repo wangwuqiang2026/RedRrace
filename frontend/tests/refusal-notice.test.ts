@@ -83,6 +83,7 @@ describe('RefusalNotice（R3：像说明不像报错）', () => {
     expect(t).not.toContain('当前知识库未收录')
   })
 
+
   it('sourceCount=null（真实模式无契约来源）→ 不出现「0 个来源」错话，句子其余齐备', () => {
     const text = mountNotice({ sourceCount: null }).text()
     expect(text).not.toMatch(/0\s*个来源/)

@@ -65,7 +65,7 @@ onUnmounted(() => {
         class="archive-card"
         :data-source-id="card.src.sourceId"
         tabindex="0"
-        :aria-label="`来源 ${card.src.sourceId} ${card.src.title}，聚焦可翻转查看核验信息`"
+        :aria-label="`来源 ${card.src.title}，聚焦可翻转查看核验信息`"
       >
         <div class="card-inner">
           <!-- 正面：标题 / 发布机构 / 日期 / 媒体类型徽标 -->
@@ -100,7 +100,6 @@ onUnmounted(() => {
                 </svg>
                 <span>{{ mediaLabelText(card.src) }}</span>
               </span>
-              <span class="source-no tabular">{{ card.src.sourceId }}</span>
             </div>
 
             <h2 class="card-title">{{ card.src.title }}</h2>
@@ -120,7 +119,6 @@ onUnmounted(() => {
           <div class="card-face card-back">
             <div class="card-top">
               <span class="back-label">核验记录</span>
-              <span class="source-no tabular">{{ card.src.sourceId }}</span>
             </div>
 
             <span
@@ -267,10 +265,6 @@ onUnmounted(() => {
   color: var(--dm-cyan);
   font-size: var(--text-caption);
   font-weight: var(--fw-medium);
-}
-.source-no {
-  color: var(--dm-ink-dim);
-  font-size: var(--text-caption);
 }
 .card-title {
   margin: 0;

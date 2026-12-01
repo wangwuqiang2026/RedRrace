@@ -134,6 +134,39 @@ def test_all_claims_rejected_turns_into_refusal(seeded_db):
     assert out.answer == ""
 
 
+def test_model_no_evidence_mark_maps_to_extractive_answer(seeded_db):
+    """生成模型输出【无证据】但闸门已放行时，改用抽取式回答，不再拒答。
+
+    实测 log_id=106：检索到 8 条、top_score 0.602 > 阈值 0.41，闸门已判定证据相关，
+    模型却判无证据。旧行为一句话推翻检索结果落 no_evidence 拒答，与库内确有材料冲突；
+    现改为用命中证据逐字作答（每条带 [n]、可回链）。标记仍是提示词与流水线之间的内部
+    契约，在生成之后、引用校验之前被识别——只是去向从拒答改为抽取式回答。
+    """
+    from app.qa.prompt import NO_EVIDENCE_MARK
+
+    db, root = seeded_db
+    model = FakeModel(draft=f"  {NO_EVIDENCE_MARK}  \n")
+    out = answer_question(AskRequest(question="某校何时创设？"), db_path=db,
+                          index=FakeIndex([hit()]), model=model, threshold=0.41, data_dir=root)
+    assert out.refusal is False, "闸门放行时不因模型无证据而拒答"
+    assert out.answer and "[1]" in out.answer, "用证据逐字作答并带引用编号"
+    assert out.citations, "带可回链的出处"
+    assert "生成模型" in out.gate_note and "抽取" in out.gate_note and NO_EVIDENCE_MARK in out.gate_note
+
+
+def test_model_no_evidence_mark_not_treated_as_citation_failure(seeded_db):
+    """【无证据】不应落一条 no_citation 的审计句——它不是结论句，是模型的拒答信号。"""
+    from app.qa.prompt import NO_EVIDENCE_MARK
+
+    db, root = seeded_db
+    answer_question(AskRequest(question="某校何时创设？"), db_path=db,
+                    index=FakeIndex([hit()]), model=FakeModel(draft=NO_EVIDENCE_MARK),
+                    threshold=0.41, data_dir=root)
+    with sqlite3.connect(db) as conn:
+        reasons = [r[0] for r in conn.execute("SELECT reason FROM audit_logs")]
+    assert not any("结论句没有引用编号" in (r or "") for r in reasons)
+
+
 def test_v2_migration_adds_audit_columns(tmp_path):
     """阶段三闸门审计字段入 qa_logs：V2 迁移必须给旧库补齐四列（可重跑）。"""
     from app.db.migrate import current_version, migrate

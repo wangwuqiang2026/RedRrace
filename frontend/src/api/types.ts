@@ -24,6 +24,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ask/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Stream
+         * @description `POST /api/ask/stream`：同一条流水线，按真实阶段推送进度。
+         *
+         *     事件顺序：`stages`（全量阶段定义）→ 若干 `stage`（只推送实际发生的阶段）
+         *     → 若干 `delta`（逐句通过三层校验的答案文本，供界面打字机显示）
+         *     → `result`（AnswerOut）或 `error`。拒答路径不会推送生成/校验阶段，也没有 delta。
+         */
+        post: operations["ask_stream_api_ask_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Knowledge
+         * @description 知识浏览/搜索：返回带引文与出处的知识条目。
+         */
+        get: operations["knowledge_api_knowledge_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stats/historiography": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historiography
+         * @description 史料透视：知识库覆盖度、来源贡献、说法分歧与提问热点。
+         */
+        get: operations["historiography_api_stats_historiography_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -150,10 +214,75 @@ export interface components {
             /** Sides */
             sides: components["schemas"]["Citation"][];
         };
+        /** DivergenceOut */
+        DivergenceOut: {
+            /** Subject */
+            subject: string;
+            /** Predicate */
+            predicate: string;
+            /** Values */
+            values: string[];
+        };
+        /** FactOut */
+        FactOut: {
+            /** Claimid */
+            claimId: number;
+            /** Subject */
+            subject: string;
+            /** Predicate */
+            predicate: string;
+            /** Value */
+            value: string;
+            /** Quote */
+            quote: string;
+            /** Locator */
+            locator: string;
+            /** Confidence */
+            confidence: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** KnowledgeItemOut */
+        KnowledgeItemOut: {
+            /** Cardid */
+            cardId: number;
+            /** Type */
+            type: string;
+            /** Typelabel */
+            typeLabel: string;
+            /** Name */
+            name: string;
+            /** Summary */
+            summary: string;
+            source: components["schemas"]["SourceRefOut"];
+            /** Facts */
+            facts: components["schemas"]["FactOut"][];
+        };
+        /** KnowledgeOut */
+        KnowledgeOut: {
+            /** Query */
+            query: string | null;
+            /** Type */
+            type: string | null;
+            /** Totalcards */
+            totalCards: number;
+            /** Totalclaims */
+            totalClaims: number;
+            /** Totalsources */
+            totalSources: number;
+            /** Returned */
+            returned: number;
+            /** Typecounts */
+            typeCounts: components["schemas"]["TypeCountOut"][];
+            /** Hotterms */
+            hotTerms: components["schemas"]["TermOut"][];
+            /** Items */
+            items: components["schemas"]["KnowledgeItemOut"][];
+            /** Corpusnote */
+            corpusNote: string;
         };
         /**
          * Locator
@@ -175,6 +304,52 @@ export interface components {
             quote: string;
             /** Url Anchor */
             url_anchor?: string | null;
+        };
+        /** OverviewOut */
+        OverviewOut: {
+            /** Sources */
+            sources: number;
+            /** Cards */
+            cards: number;
+            /** Claims */
+            claims: number;
+            /** Qa Logs */
+            qa_logs: number;
+            /** Refused */
+            refused: number;
+            /** Refusal Rate */
+            refusal_rate: number;
+            /** Corpus Note */
+            corpus_note: string;
+        };
+        /** PredicateOut */
+        PredicateOut: {
+            /** Predicate */
+            predicate: string;
+            /** Count */
+            count: number;
+            /** Subjects */
+            subjects: number;
+        };
+        /** QuestionOut */
+        QuestionOut: {
+            /** Question */
+            question: string;
+            /** Count */
+            count: number;
+            /** Refused */
+            refused: number;
+        };
+        /** SourceContributionOut */
+        SourceContributionOut: {
+            /** Source Id */
+            source_id: string;
+            /** Title */
+            title: string;
+            /** Claims */
+            claims: number;
+            /** Cards */
+            cards: number;
         };
         /**
          * SourceOut
@@ -213,6 +388,49 @@ export interface components {
              * @default false
              */
             verified: boolean;
+        };
+        /** SourceRefOut */
+        SourceRefOut: {
+            /** Sourceid */
+            sourceId: string;
+            /** Title */
+            title: string;
+            /** Publisher */
+            publisher: string;
+            /** Publishdate */
+            publishDate: string;
+            /** Mediatype */
+            mediaType: string;
+            /** Verified */
+            verified: boolean;
+        };
+        /** StatsOut */
+        StatsOut: {
+            overview: components["schemas"]["OverviewOut"];
+            /** Predicates */
+            predicates: components["schemas"]["PredicateOut"][];
+            /** Sources */
+            sources: components["schemas"]["SourceContributionOut"][];
+            /** Divergences */
+            divergences: components["schemas"]["DivergenceOut"][];
+            /** Hot Questions */
+            hot_questions: components["schemas"]["QuestionOut"][];
+        };
+        /** TermOut */
+        TermOut: {
+            /** Term */
+            term: string;
+            /** Count */
+            count: number;
+        };
+        /** TypeCountOut */
+        TypeCountOut: {
+            /** Type */
+            type: string;
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -265,6 +483,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_stream_api_ask_stream_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    knowledge_api_knowledge_get: {
+        parameters: {
+            query?: {
+                /** @description 关键词，跨卡片/事实/来源检索 */
+                q?: string | null;
+                /** @description 卡片类型 person/event/place/time/relation */
+                type?: string | null;
+                limit?: number;
+                /** @description 分页偏移，供前端滚动懒加载使用 */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    historiography_api_stats_historiography_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsOut"];
                 };
             };
         };
